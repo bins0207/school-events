@@ -507,12 +507,19 @@ function renderPP() {
   const pasted = () => {
     const ids = [], bad = [];
     const find = (g, c, n) => studs.find(s => +s.학년 === +g && +s.반 === +c && +s.번호 === +n);
+    // 명단에 그대로 있으면 그 학번, 없으면 4자리(1107)·5자리(10107)를 학년·반·번호로 풀어 명단의 학번으로 바꿈
+    const toId = h => {
+      if (studs.some(s => s.학번 === h)) return h;
+      const s = h.length === 5 ? find(h[0], h.slice(1, 3), h.slice(3))
+        : h.length === 4 ? find(h[0], h[1], h.slice(2)) : null;
+      return s ? s.학번 : h;
+    };
     String($('#pPaste').value).split(/\r?\n/).forEach(line => {
       line = line.trim(); if (!line) return;
       const named = [...line.matchAll(/(\d)\s*학년\s*(\d{1,2})\s*반\s*(\d{1,2})\s*번?/g)];
       if (named.length) { named.forEach(m => { const s = find(m[1], m[2], m[3]); s ? ids.push(s.학번) : bad.push(m[0].trim()); }); return; }
       const hb = line.match(/\d{4,6}/g);
-      if (hb) { ids.push(...hb); return; }
+      if (hb) { ids.push(...hb.map(toId)); return; }
       const nums = line.match(/\d+/g) || [];
       const s = nums.length >= 3 && nums.slice(0, 3).every(x => x.length <= 2) && find(nums[0], nums[1], nums[2]);
       s ? ids.push(s.학번) : bad.push(line);
